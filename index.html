@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Intercambio navideño</title>
+<meta name="claude:search" content="Página de intercambio navideño tipo amigo secreto. El organizador escribe los nombres, hace el sorteo y envía a cada persona un link por WhatsApp. Cada participante abre su link y ve a quién le regala. Diseño grande y sencillo, en rojo y verde.">
+<style>
+:root{--bg:#fbf6ef;--card:#fff;--tx:#2b2020;--mu:#6d5f5f;--ac:#b3261e;--ok:#1f7a3f;--bd:#e6dcd0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1717;--card:#272020;--tx:#f5ecec;--mu:#bfaeae;--ac:#ff6b5e;--ok:#4cc97a;--bd:#3d3232;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1717;--card:#272020;--tx:#f5ecec;--mu:#bfaeae;--ac:#ff6b5e;--ok:#4cc97a;--bd:#3d3232;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:20px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:24px 18px}
+h1{font-size:1.6em;margin:.2em 0 .4em;text-align:center}
+p{color:var(--mu)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:20px;margin:16px 0}
+textarea{width:100%;min-height:220px;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+button,a.btn{display:block;width:100%;font:inherit;font-weight:700;padding:16px;border:0;border-radius:14px;background:var(--ac);color:#fff;text-align:center;text-decoration:none;cursor:pointer;margin-top:12px}
+a.wa{background:var(--ok)}
+a.wa.sent{opacity:.55}
+.big{font-size:2.2em;font-weight:800;color:var(--ac);text-align:center;margin:.3em 0}
+.err{color:var(--ac);font-weight:600}
+.c{text-align:center}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const LINK = location.protocol.startsWith("http") && !location.hostname.includes("claude") ? location.href.split("#")[0] : "https://claude.ai/artifact/KspU8GihP4Br22qCSUxLUX";
+const K = "navidad";
+const app = document.getElementById("app");
+function enc(s){const b=new TextEncoder().encode(s);return [...b].map((x,i)=>(x^K.charCodeAt(i%K.length)).toString(16).padStart(2,"0")).join("")}
+function dec(h){const b=new Uint8Array(h.match(/../g).map((x,i)=>parseInt(x,16)^K.charCodeAt(i%K.length)));return new TextDecoder().decode(b)}
+function el(t,props,kids){const e=document.createElement(t);Object.assign(e,props||{});(kids||[]).forEach(k=>e.append(k));return e}
+
+function reveal(code){
+  let d;try{d=JSON.parse(dec(code))}catch(e){d=null}
+  app.innerHTML="";
+  if(!d){app.append(el("h1",{textContent:"🎄 Intercambio"}),el("p",{className:"err c",textContent:"Este link no funciona. Pídele uno nuevo a quien organizó."}));return}
+  app.append(el("h1",{textContent:"🎄 ¡Hola, "+d.p+"!"}));
+  const box=el("div",{className:"card c"});
+  const b=el("button",{textContent:"Ver a quién le regalo 🎁"});
+  b.onclick=()=>{box.innerHTML="";box.append(el("p",{textContent:"Te tocó regalarle a:"}),el("div",{className:"big",textContent:d.r}),el("p",{textContent:"¡Es secreto! 🤫 No le digas a nadie."}))};
+  box.append(el("p",{textContent:"Toca el botón cuando nadie esté viendo tu pantalla."}),b);
+  app.append(box);
+}
+
+function setup(){
+  app.innerHTML="";
+  app.append(el("h1",{textContent:"🎄 Sorteo del intercambio"}));
+  const c=el("div",{className:"card"});
+  const ta=el("textarea",{placeholder:"Escribe un nombre por renglón\nEjemplo:\nTía Rosa\nTío Beto\nAbuela Carmen"});
+  const msg=el("p",{className:"err"});
+  const b=el("button",{textContent:"Sortear"});
+  c.append(el("p",{textContent:"Escribe los nombres de todos los participantes, incluyéndote a ti."}),ta,msg,b);
+  app.append(c);
+  b.onclick=()=>{
+    const names=[...new Set(ta.value.split("\n").map(s=>s.trim()).filter(Boolean))];
+    if(names.length<3){msg.textContent="Necesitas al menos 3 nombres distintos.";return}
+    const s=names.slice();
+    for(let i=s.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[s[i],s[j]]=[s[j],s[i]]}
+    const pairs=s.map((p,i)=>({p,r:s[(i+1)%s.length]}));
+    pairs.sort((a,b)=>a.p.localeCompare(b.p));
+    showLinks(pairs);
+  };
+}
+
+function showLinks(pairs){
+  app.innerHTML="";
+  app.append(el("h1",{textContent:"✅ ¡Sorteo listo!"}),el("p",{className:"c",textContent:"Toca cada botón para mandarle a esa persona su link por WhatsApp. Tú no verás a quién le tocó cada quien. Tu propio link también está aquí: ábrelo tú."}));
+  const c=el("div",{className:"card"});
+  pairs.forEach(x=>{
+    const url=LINK+"#s"+enc(JSON.stringify(x));
+    const text="¡Hola "+x.p+"! Este es tu link del intercambio navideño. Ábrelo para ver a quién le regalas (es secreto):\n\n"+url;
+    const a=el("a",{className:"btn wa",href:"https://wa.me/?text="+encodeURIComponent(text),target:"_blank",rel:"noopener",textContent:"Enviar a "+x.p});
+    a.onclick=()=>a.classList.add("sent");
+    c.append(a);
+  });
+  app.append(c,el("p",{className:"c",textContent:"No cierres esta página hasta terminar de enviar todos. Si la cierras, tendrías que sortear de nuevo y reenviar todos los links."}));
+}
+
+function route(){const h=location.hash.slice(1);if(h.startsWith("s")&&h.length>1)reveal(h.slice(1));else setup()}
+window.addEventListener("hashchange",route);
+route();
+</script>
+</body>
+</html>
